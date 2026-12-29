@@ -8,201 +8,226 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* Layout: einspaltige Handy-App – Punkteleiste oben, Schallplatte als Mystery-Karte, darunter der Jahres-Zeitstrahl des Teams */
+/* Layout: feste App ohne Seiten-Scrollen – Kopfzeile + Tabs oben, scrollbarer Inhalt in der Mitte, Player unten; Einstellungen und Aufdecken als Overlays */
 :root{
   --bg:#E4F3F8; --surface:#FFFFFF; --fg:#0D2836; --muted:#4A6676; --line:#C4DEE7;
-  --accent:#FF5634; --accent-fg:#FFFFFF; --sun:#FFC23D; --good:#169462; --bad:#D23636;
+  --accent:#FF5634; --accent-fg:#FFFFFF; --sun:#FFC23D; --good:#169462; --bad:#D23636; --shade:rgba(5,20,28,.55);
   --display:"Bowlby One","Arial Black",Impact,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root{--bg:#091B26;--surface:#113040;--fg:#EAF4F8;--muted:#98B5C3;--line:#1E4556;
-    --accent:#FF6A48;--accent-fg:#1A0B06;--sun:#FFCB52;--good:#3CC48C;--bad:#FF6767;color-scheme:dark}
+    --accent:#FF6A48;--accent-fg:#1A0B06;--sun:#FFCB52;--good:#3CC48C;--bad:#FF6767;--shade:rgba(0,0,0,.65);color-scheme:dark}
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45}
-body{padding:env(safe-area-inset-top,0px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
-.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px;padding-block:18px}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;overscroll-behavior:none}
+body{display:flex;flex-direction:column}
+.col{width:100%;max-width:640px;margin:0 auto;padding-inline:16px}
 h1,h2,.display{font-family:var(--display);font-weight:400;letter-spacing:.01em;text-wrap:balance;margin:0}
-h1{font-size:2.1rem;line-height:1}
-h1 span{color:var(--accent)}
-h2{font-size:1.15rem}
 p{margin:0}
-.muted{color:var(--muted)}
-.small{font-size:.86rem}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.muted{color:var(--muted)} .small{font-size:.86rem}
 .label{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+button{font:inherit;cursor:pointer;border:none;color:inherit;background:none}
 input[type=text],select{width:100%;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-code{display:block;font-size:.82rem;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:9px 10px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row>*{min-width:0}
-.grow{flex:1 1 160px}
-button{font:inherit;cursor:pointer;border:none}
-.btn{background:var(--accent);color:var(--accent-fg);font-weight:800;padding:13px 18px;border-radius:999px;font-size:1rem;transition:transform .12s}
+input:disabled{opacity:.6}
+
+/* Kopf + Tabs */
+.top{flex:0 0 auto;padding-top:calc(env(safe-area-inset-top,0px) + 10px);background:var(--bg);border-bottom:1px solid var(--line)}
+.top .col{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar h1{font-size:1.45rem;line-height:1}
+.bar h1 span{color:var(--accent)}
+.gear{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:1.3rem}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:8px 14px;border-radius:999px;border:2px solid var(--line);font-weight:800;font-size:.92rem;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tab .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+/* Inhalt */
+main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch}
+main .col{padding-block:16px;display:flex;flex-direction:column;gap:12px}
+.empty{padding:28px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+
+.team{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;text-align:left;width:100%}
+.team.active{border-color:var(--accent)}
+.team-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.team-head b{font-size:1.1rem;min-width:0;overflow-wrap:anywhere}
+.badge{flex:0 0 auto;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:3px 9px}
+.score{display:flex;gap:16px;align-items:baseline;font-variant-numeric:tabular-nums}
+.score .big{font-family:var(--display);font-size:1.9rem;line-height:1}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--good);border-radius:99px}
+.years{display:flex;flex-wrap:wrap;gap:5px}
+.years span{font-size:.8rem;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+
+.tl-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.timeline{display:flex;flex-direction:column;gap:6px}
+.tl-card{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.tl-card .yr{font-family:var(--display);font-size:1.4rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.tl-card .meta{min-width:0}
+.tl-card .meta b{display:block;overflow-wrap:anywhere}
+.tl-card .meta span{font-size:.85rem;color:var(--muted)}
+.slot{border:2px dashed var(--line);color:var(--muted);border-radius:12px;padding:10px;font-weight:800;font-size:.9rem}
+.slot.sel{border-style:solid;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg)}
+.note{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--sun) 20%,var(--surface));border:1px solid var(--sun);font-size:.9rem}
+
+/* Player unten */
+.player{flex:0 0 auto;background:var(--surface);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+.player .col{display:flex;flex-direction:column;gap:10px;padding-top:10px}
+.now{display:flex;gap:12px;align-items:center}
+.record{flex:0 0 auto;width:58px;height:58px;border-radius:50%;position:relative;background:repeating-radial-gradient(circle,#151515 0 2px,#2a2a2a 2px 4px)}
+.record::after{content:"?";position:absolute;inset:30%;border-radius:50%;background:var(--sun);color:#2A1A00;display:grid;place-items:center;font-family:var(--display);font-size:.9rem}
+.record.spin{animation:spin 2.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.record.spin{animation:none}}
+.now-txt{min-width:0;flex:1}
+.now-txt .display{font-size:1.1rem;line-height:1.15}
+.now-txt .display em{font-style:normal;color:var(--accent)}
+.ctrl{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.btn{background:var(--accent);color:var(--accent-fg);font-weight:800;padding:12px 14px;border-radius:999px;font-size:.98rem;transition:transform .12s;text-align:center}
 .btn:active{transform:scale(.97)}
-.btn[disabled]{opacity:.45;cursor:default}
+.btn[disabled]{opacity:.4;cursor:default}
 .btn.ghost{background:transparent;color:var(--fg);border:2px solid var(--line)}
 .btn.sun{background:var(--sun);color:#2A1A00}
 .btn.wide{width:100%}
 .btn.sm{padding:8px 13px;font-size:.88rem}
-.status{font-weight:700}
-.status.ok{color:var(--good)} .status.err{color:var(--bad)}
+.msg{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,var(--surface));border:1px solid var(--bad);font-size:.88rem}
+.msg.info{background:color-mix(in srgb,var(--sun) 18%,var(--surface));border-color:var(--sun)}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;gap:14px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet-head h2{font-size:1.3rem}
+.close{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);font-size:1.2rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+code{display:block;font-size:.82rem;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:9px 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{font-weight:700} .status.ok{color:var(--good)} .status.err{color:var(--bad)}
 .radio{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .radio input{margin-top:4px;accent-color:var(--accent)}
 .team-row{display:flex;gap:8px}
 .team-row input{flex:1}
-.x{background:transparent;color:var(--muted);font-size:1.3rem;padding:0 8px}
+.x{color:var(--muted);font-size:1.3rem;padding:0 8px}
+.link{color:var(--muted);text-decoration:underline;font-size:.88rem;padding:4px 0;align-self:flex-start}
 
-/* Punkteleiste */
-.board{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.chip{flex:0 0 auto;border:2px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--surface);display:flex;flex-direction:column;min-width:96px}
-.chip b{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
-.chip span{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.chip.active{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
-
-/* Schallplatte */
-.stage{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-.turn{font-size:1.5rem;line-height:1.1}
-.turn em{font-style:normal;color:var(--accent)}
-.record{width:min(58vw,210px);aspect-ratio:1;border-radius:50%;position:relative;
-  background:repeating-radial-gradient(circle at 50% 50%,#151515 0 2px,#262626 2px 4px);
-  box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.record::after{content:"?";position:absolute;inset:32%;border-radius:50%;background:var(--sun);color:#2A1A00;
-  display:grid;place-items:center;font-family:var(--display);font-size:2.4rem}
-.record.revealed::after{content:""}
-.record img{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;object-fit:cover;z-index:1}
-.record.spin{animation:spin 2.2s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){.record.spin{animation:none}}
-.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-
-/* Zeitstrahl */
-.timeline{display:flex;flex-direction:column;gap:6px}
-.tl-card{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-.tl-card .yr{font-family:var(--display);font-size:1.45rem;color:var(--accent);font-variant-numeric:tabular-nums}
-.tl-card .meta{min-width:0}
-.tl-card .meta b{display:block;overflow-wrap:anywhere}
-.tl-card .meta span{font-size:.85rem;color:var(--muted)}
-.tl-card.new{border:2px solid var(--good)}
-.slot{border:2px dashed var(--line);background:transparent;color:var(--muted);border-radius:12px;padding:9px;font-weight:700;font-size:.9rem}
-.slot.sel{border-style:solid;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg)}
-
-/* Aufdecken */
-.result{border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;border:2px solid var(--line);background:var(--surface)}
-.result.ok{border-color:var(--good)} .result.no{border-color:var(--bad)}
-.verdict{font-family:var(--display);font-size:1.3rem}
-.result.ok .verdict{color:var(--good)} .result.no .verdict{color:var(--bad)}
-.reveal-yr{font-family:var(--display);font-size:3rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
-.toggle{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-weight:600}
+.result{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.verdict{font-family:var(--display);font-size:1.35rem;text-align:center}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+.reveal{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.reveal img,.reveal .ph{width:84px;height:84px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--line)}
+.reveal .yr{font-family:var(--display);font-size:2.4rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.reveal .meta{min-width:0}
+.reveal .meta b{display:block;overflow-wrap:anywhere;font-size:1.05rem}
+.toggle{display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-weight:600;background:var(--surface)}
 .toggle input{width:20px;height:20px;accent-color:var(--good)}
-.msg{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,var(--surface));border:1px solid var(--bad);font-size:.92rem}
-.msg.info{background:color-mix(in srgb,var(--sun) 18%,var(--surface));border-color:var(--sun)}
 .rank{display:flex;flex-direction:column;gap:6px}
 .rank div{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-variant-numeric:tabular-nums}
-.foot{display:flex;justify-content:center}
-.link{background:none;color:var(--muted);text-decoration:underline;font-size:.88rem;padding:6px}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-<!-- ===== SETUP ===== -->
-<section id="setup" class="wrap" style="padding:0">
-  <header>
-    <h1>Malle <span>Hitjahre</span></h1>
-    <p class="muted">Song hören, Jahr einordnen, Interpret und Titel nennen.</p>
-  </header>
-
-  <div id="resume" class="panel" hidden>
-    <h2>Laufendes Spiel</h2>
-    <p class="muted small">Ein Spiel ist noch nicht beendet.</p>
-    <div class="row"><button class="btn" id="btnResume">Weiterspielen</button><button class="btn ghost" id="btnDiscard">Verwerfen</button></div>
-  </div>
-
-  <div class="panel">
-    <span class="label">1 · Spotify</span>
-    <div id="spConnected" hidden>
-      <p class="status ok">Mit Spotify verbunden.</p>
-      <button class="link" id="btnLogout">Verbindung trennen</button>
+<header class="top">
+  <div class="col">
+    <div class="bar">
+      <h1>Malle <span>Hitjahre</span></h1>
+      <button class="gear" id="btnSettings" aria-label="Einstellungen">⚙</button>
     </div>
-    <div id="spSetup">
-      <label for="clientId" class="small muted">Client ID aus dem Spotify Developer Dashboard</label>
-      <input type="text" id="clientId" autocomplete="off" spellcheck="false" placeholder="z. B. 3f1a…">
-      <span class="small muted">Diese Adresse im Dashboard unter „Redirect URIs“ eintragen:</span>
-      <code id="redirectUri"></code>
-      <div class="row">
-        <button class="btn ghost sm" id="btnCopy">Adresse kopieren</button>
-        <button class="btn sm" id="btnLogin">Mit Spotify verbinden</button>
+    <nav class="tabs" id="tabs" aria-label="Ansicht"></nav>
+  </div>
+</header>
+
+<main id="main"><div class="col" id="view"></div></main>
+
+<footer class="player" id="player" hidden>
+  <div class="col">
+    <p id="gameMsg" class="msg" hidden></p>
+    <div class="now">
+      <div class="record" id="record"></div>
+      <div class="now-txt">
+        <p class="display" id="turnLabel"></p>
+        <p class="small muted" id="turnHint"></p>
       </div>
     </div>
-    <p id="authMsg" class="small" hidden></p>
-  </div>
-
-  <div class="panel">
-    <span class="label">2 · Teams</span>
-    <div id="teams" class="timeline"></div>
-    <button class="btn ghost sm" id="btnAddTeam">+ Team hinzufügen</button>
-  </div>
-
-  <div class="panel">
-    <span class="label">3 · Songs</span>
-    <label class="radio"><input type="radio" name="pool" id="poolModern" value="modern" checked><span><b>Partyschlager</b><br><span class="small muted">Ballermann und Party-Hits ab ca. 2000 bis heute</span></span></label>
-    <label class="radio"><input type="radio" name="pool" id="poolAll" value="all"><span><b>Partyschlager + Klassiker</b><br><span class="small muted">Dazu Schlager-Evergreens aus 60ern bis 90ern</span></span></label>
-    <label for="playlist" class="small muted">Optional: eigene Spotify-Playlist (Link) statt der Liste</label>
-    <input type="text" id="playlist" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…">
-  </div>
-
-  <div class="panel">
-    <span class="label">4 · Gewonnen hat, wer zuerst … Karten hat</span>
-    <select id="target">
-      <option value="5">5 Karten (kurz)</option>
-      <option value="8">8 Karten</option>
-      <option value="10" selected>10 Karten (Standard)</option>
-      <option value="12">12 Karten (lang)</option>
-    </select>
-  </div>
-
-  <p id="setupMsg" class="msg" hidden></p>
-  <button class="btn wide" id="btnStart">Spiel starten</button>
-</section>
-
-<!-- ===== SPIEL ===== -->
-<section id="game" class="wrap" style="padding:0" hidden>
-  <div class="board" id="board"></div>
-
-  <div class="stage">
-    <p class="turn display" id="turnLabel"></p>
-    <div class="record" id="record"></div>
-    <div class="controls" id="controls">
-      <button class="btn" id="btnPlay">▶ Abspielen</button>
-      <button class="btn ghost" id="btnPause">❚❚ Pause</button>
-      <button class="btn ghost sm" id="btnSkip">Song überspringen</button>
+    <div class="ctrl">
+      <button class="btn ghost" id="btnPlay">▶ Play</button>
+      <button class="btn ghost" id="btnSkip">⏭ Skip</button>
+      <button class="btn sun" id="btnReveal" disabled>Aufdecken</button>
     </div>
-    <p class="small muted" id="hint">Nennt Interpret und Titel laut. Dann tippt an, wo das Jahr im Zeitstrahl hingehört.</p>
   </div>
+</footer>
 
-  <p id="gameMsg" class="msg" hidden></p>
+<!-- Einstellungen -->
+<div class="overlay" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-label="Einstellungen">
+    <div class="sheet-head"><h2>Einstellungen</h2><button class="close" id="btnCloseSettings" aria-label="Schließen">✕</button></div>
 
-  <div id="placeArea" class="panel">
-    <span class="label" id="tlLabel">Euer Zeitstrahl · früher oben</span>
-    <div class="timeline" id="timeline"></div>
-    <button class="btn sun wide" id="btnReveal" disabled>Aufdecken</button>
+    <div class="panel">
+      <span class="label">Spotify</span>
+      <div id="spConnected" hidden>
+        <p class="status ok">Mit Spotify verbunden.</p>
+        <button class="link" id="btnLogout">Verbindung trennen</button>
+      </div>
+      <div id="spSetup" style="display:flex;flex-direction:column;gap:8px">
+        <label for="clientId" class="small muted">Client ID aus dem Spotify Developer Dashboard</label>
+        <input type="text" id="clientId" autocomplete="off" spellcheck="false" placeholder="z. B. 3f1a…">
+        <span class="small muted">Diese Adresse im Dashboard unter „Redirect URIs“ eintragen:</span>
+        <code id="redirectUri"></code>
+        <div class="row">
+          <button class="btn ghost sm" id="btnCopy">Adresse kopieren</button>
+          <button class="btn sm" id="btnLogin">Mit Spotify verbinden</button>
+        </div>
+      </div>
+      <p id="authMsg" class="small" hidden></p>
+    </div>
+
+    <div class="panel">
+      <span class="label">Teams</span>
+      <div id="teams" class="timeline"></div>
+      <button class="btn ghost sm" id="btnAddTeam">+ Team hinzufügen</button>
+      <p class="small muted" id="teamNote" hidden>Namen ändern geht sofort. Teams hinzufügen oder entfernen gilt ab dem nächsten Spiel.</p>
+    </div>
+
+    <div class="panel">
+      <span class="label">Songs</span>
+      <label class="radio"><input type="radio" name="pool" id="poolModern" value="modern" checked><span><b>Partyschlager</b><br><span class="small muted">Ballermann und Party-Hits ab ca. 2000 bis heute</span></span></label>
+      <label class="radio"><input type="radio" name="pool" id="poolAll" value="all"><span><b>Partyschlager + Klassiker</b><br><span class="small muted">Dazu Schlager-Evergreens aus 60ern bis 90ern</span></span></label>
+      <label for="playlist" class="small muted">Optional: eigene Spotify-Playlist (Link) statt der Liste</label>
+      <input type="text" id="playlist" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…">
+    </div>
+
+    <div class="panel">
+      <span class="label">Gewonnen hat, wer zuerst … Karten hat</span>
+      <select id="target">
+        <option value="5">5 Karten (kurz)</option>
+        <option value="8">8 Karten</option>
+        <option value="10" selected>10 Karten (Standard)</option>
+        <option value="12">12 Karten (lang)</option>
+      </select>
+    </div>
+
+    <p id="setupMsg" class="msg" hidden></p>
+    <button class="btn wide" id="btnStart">Neues Spiel starten</button>
+    <button class="btn ghost wide" id="btnEnd" hidden>Spiel beenden und Ergebnis zeigen</button>
   </div>
+</div>
 
-  <div id="resultArea" hidden></div>
+<!-- Aufdecken -->
+<div class="overlay" id="resultSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Ergebnis" id="resultBody"></div>
+</div>
 
-  <div class="foot"><button class="link" id="btnQuit">Spiel beenden</button></div>
-</section>
-
-<!-- ===== SIEG ===== -->
-<section id="win" class="wrap" style="padding:0" hidden>
-  <h1 id="winTitle"></h1>
-  <div class="rank" id="rank"></div>
-  <button class="btn wide" id="btnNew">Neues Spiel</button>
-</section>
-
+<!-- Sieg -->
+<div class="overlay" id="winSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Spielende">
+    <h2 id="winTitle" style="font-size:1.7rem"></h2>
+    <div class="rank" id="rank"></div>
+    <button class="btn wide" id="btnNew">Neues Spiel</button>
+  </div>
 </div>
 
 <script>
@@ -241,7 +266,6 @@ const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">
 const shuffle = a => {for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const REDIRECT = location.origin + location.pathname;
 const SCOPES = "user-read-playback-state user-modify-playback-state";
-
 function showMsg(el,text,info){ if(!text){el.hidden=true;return} el.textContent=text; el.className="msg"+(info?" info":""); el.hidden=false }
 
 /* ---------- Spotify-Login (PKCE, ohne Client Secret) ---------- */
@@ -251,10 +275,10 @@ async function sha256(v){return b64url(await crypto.subtle.digest("SHA-256",new 
 
 async function login(){
   const cid = $("clientId").value.trim();
-  if(!/^[a-f0-9]{32}$/i.test(cid)){ authMsg("Die Client ID ist 32 Zeichen lang (Zahlen und Buchstaben a–f).", true); return }
-  LS.set("mh_cid",cid);
+  if(!/^[a-z0-9]{32}$/i.test(cid)){ authMsg("Bitte die Client ID einfügen. Sie ist 32 Zeichen lang und steht im Dashboard unter Settings.", true); return }
+  LS.set("mh_cid",cid); saveCfg();
   const verifier = randStr(64); LS.set("mh_verifier",verifier);
-  const state = randStr(12)+"."+verifier+"."+cid;   // Fallback, falls der Speicher beim Zurückkommen leer ist
+  const state = randStr(12)+"."+verifier+"."+cid;
   const q = new URLSearchParams({client_id:cid,response_type:"code",redirect_uri:REDIRECT,scope:SCOPES,
     code_challenge_method:"S256",code_challenge:await sha256(verifier),state});
   location.assign("https://accounts.spotify.com/authorize?"+q);
@@ -270,23 +294,24 @@ async function tokenRequest(body){
 }
 async function handleCallback(){
   const p = new URLSearchParams(location.search);
-  if(!p.has("code") && !p.has("error")) return;
+  if(!p.has("code") && !p.has("error")) return false;
   history.replaceState(null,"",REDIRECT);
-  if(p.get("error")){ authMsg(p.get("error")==="access_denied"?"Du hast den Zugriff abgelehnt.":"Spotify meldet: "+p.get("error"),true); return }
+  if(p.get("error")){ authMsg(p.get("error")==="access_denied"?"Du hast den Zugriff abgelehnt.":"Spotify meldet: "+p.get("error"),true); return true }
   const parts = (p.get("state")||"").split(".");
   const verifier = LS.get("mh_verifier") || parts[1];
   const cid = LS.get("mh_cid") || parts[2];
   if(cid) LS.set("mh_cid",cid);
   try{
     await tokenRequest({grant_type:"authorization_code",code:p.get("code"),redirect_uri:REDIRECT,client_id:cid,code_verifier:verifier});
-    LS.del("mh_verifier");
+    LS.del("mh_verifier"); authMsg("Verbunden. Jetzt kannst du ein Spiel starten.");
   }catch(e){ authMsg(e.message,true) }
+  return true;
 }
 async function getToken(force){
   let t = LS.get("mh_tok");
-  if(!t) throw new Error("Nicht mit Spotify verbunden.");
+  if(!t) throw new Error("Nicht mit Spotify verbunden. Öffne die Einstellungen (⚙).");
   if(force || Date.now() > t.exp-60000){
-    if(!t.refresh) throw new Error("Bitte neu mit Spotify verbinden.");
+    if(!t.refresh) throw new Error("Bitte in den Einstellungen neu mit Spotify verbinden.");
     t = await tokenRequest({grant_type:"refresh_token",refresh_token:t.refresh,client_id:LS.get("mh_cid")});
   }
   return t.access;
@@ -299,15 +324,15 @@ async function api(path,opts={},retried){
   if(!r.ok){ let m; try{m=(await r.json()).error.message}catch(e){} const err=new Error(m||("Spotify-Fehler "+r.status)); err.status=r.status; throw err }
   const txt = await r.text(); return txt?JSON.parse(txt):null;
 }
-function authMsg(t,err){const el=$("authMsg"); el.textContent=t; el.className="small status "+(err?"err":"ok"); el.hidden=!t}
+function authMsg(t,err){const el=$("authMsg"); el.textContent=t||""; el.className="small status "+(err?"err":"ok"); el.hidden=!t}
 
-/* ---------- Songs auflösen: Track + frühestes Erscheinungsjahr ---------- */
-const normA = s => (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\(.*?\)|\[.*?\]/g," ").replace(/ - .*$/,"").replace(/[^a-z0-9ß ]/g," ").replace(/\s+/g," ").trim();
-const normB = s => (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9ß ]/g," ").replace(/\s+/g," ").trim();
+/* ---------- Songs auflösen ---------- */
+const normA = s => (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|\[.*?\]/g," ").replace(/ - .*$/,"").replace(/[^a-z0-9ß ]/g," ").replace(/\s+/g," ").trim();
+const normB = s => (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9ß ]/g," ").replace(/\s+/g," ").trim();
 const overlap = (a,b) => a && b && (a.includes(b) || b.includes(a));
 const mainArtist = a => a.split(/,|&| feat\.?| ft\.?| x /i)[0].trim();
-function titleMatch(name,title){ return overlap(normA(name),normA(title)) || overlap(normB(name),normB(title)) }
-function artistMatch(t,artist){ const m=normB(mainArtist(artist)); return t.artists.some(a=>overlap(normB(a.name),m)) }
+const titleMatch = (name,title) => overlap(normA(name),normA(title)) || overlap(normB(name),normB(title));
+const artistMatch = (t,artist) => { const m=normB(mainArtist(artist)); return t.artists.some(a=>overlap(normB(a.name),m)) };
 const yearOf = t => parseInt((t.album&&t.album.release_date||"").slice(0,4),10) || null;
 const imgOf = t => { const im=(t.album&&t.album.images)||[]; return (im[1]||im[0]||{}).url||"" };
 
@@ -324,13 +349,9 @@ async function resolveSong(s){
   if(s.year && (!year || s.year<year)) year = s.year;
   if(!year) return null;
   const src = best || {};
-  return {
-    title: s.fromPlaylist ? s.title : s.title,
-    artist: s.fromPlaylist ? s.artist : (src.artists?src.artists.map(a=>a.name).join(", "):s.artist),
-    year, uri: s.uri || src.uri, img: s.img || imgOf(src)
-  };
+  return { title:s.title, artist: s.fromPlaylist ? s.artist : (src.artists?src.artists.map(a=>a.name).join(", "):s.artist),
+    year, uri: s.uri || src.uri, img: s.img || imgOf(src) };
 }
-
 async function loadPlaylist(link){
   const m = link.match(/playlist[\/:]([A-Za-z0-9]+)/);
   if(!m) throw new Error("Das sieht nicht wie ein Playlist-Link aus.");
@@ -348,56 +369,74 @@ async function loadPlaylist(link){
   return out;
 }
 
-/* ---------- Spielzustand ---------- */
-let G = null;          // {teams:[{name,cards:[],bonus}], deck:[], cur, target, turn:{card,slot,revealed,correct,b:{}} }
-let playing = false;
+/* ---------- Zustand ---------- */
+let G = LS.get("mh_game");   // {teams:[{name,cards,bonus}], deck, cur, target, turn:{card,slot,revealed,correct,b}}
+let tab = "overview";        // "overview" oder Team-Index
+let playing = false, busy = false;
 const save = () => G ? LS.set("mh_game",G) : LS.del("mh_game");
+
+function saveCfg(){
+  LS.set("mh_cfg",{names:teamNames(),pool:$("poolAll").checked?"all":"modern",playlist:$("playlist").value.trim(),target:$("target").value});
+}
 
 async function drawCard(){
   for(let tries=0; tries<12 && G.deck.length; tries++){
     const s = G.deck.pop();
     try{ const c = await resolveSong(s); if(c && c.uri) return c }catch(e){ if(e.status===429||e.status===401||e.status===403) throw e }
   }
-  throw new Error("Keine weiteren Songs gefunden. Das Spiel ist leer gespielt.");
+  throw new Error("Keine weiteren Songs gefunden. Der Stapel ist leer gespielt.");
 }
 
-/* ---------- Setup ---------- */
+/* ---------- Einstellungen ---------- */
 function renderTeams(names){
-  const box=$("teams"); box.innerHTML="";
+  const locked = !!G, box=$("teams"); box.innerHTML="";
   names.forEach((n,i)=>{
     const row=document.createElement("div"); row.className="team-row";
     row.innerHTML=`<input type="text" id="team${i}" value="${esc(n)}" aria-label="Name Team ${i+1}">`+
       (names.length>2?`<button class="x" aria-label="Team entfernen" data-i="${i}">×</button>`:"");
     box.appendChild(row);
+    row.querySelector("input").addEventListener("input",e=>{
+      if(G && G.teams[i]){ G.teams[i].name = e.target.value.trim()||("Team "+(i+1)); save(); renderAll() }
+      saveCfg();
+    });
   });
-  box.querySelectorAll(".x").forEach(b=>b.onclick=()=>{const ns=teamNames();ns.splice(+b.dataset.i,1);renderTeams(ns)});
+  box.querySelectorAll(".x").forEach(b=>b.onclick=()=>{const ns=teamNames();ns.splice(+b.dataset.i,1);renderTeams(ns);saveCfg()});
   $("btnAddTeam").hidden = names.length>=6;
+  $("teamNote").hidden = !locked;
 }
 const teamNames = () => [...$("teams").querySelectorAll("input")].map((x,i)=>x.value.trim()||("Team "+(i+1)));
 
-function refreshAuthUI(){
+function openSettings(){
   const ok = !!LS.get("mh_tok");
-  $("spConnected").hidden=!ok; $("spSetup").hidden=ok;
+  $("spConnected").hidden=!ok; $("spSetup").style.display = ok?"none":"flex";
+  renderTeams(G ? G.teams.map(t=>t.name) : ((LS.get("mh_cfg")||{}).names || ["Team 1","Team 2"]));
+  $("btnStart").textContent = G ? "Neues Spiel starten" : "Spiel starten";
+  delete $("btnStart").dataset.sure;
+  $("btnEnd").hidden = !G; delete $("btnEnd").dataset.sure; $("btnEnd").textContent="Spiel beenden und Ergebnis zeigen";
+  $("btnCloseSettings").hidden = !G;
+  showMsg($("setupMsg"),"");
+  $("settings").hidden=false;
 }
+function closeSettings(){ $("settings").hidden=true }
 
 async function startGame(){
-  const msg=$("setupMsg"); showMsg(msg,"");
-  if(!LS.get("mh_tok")){ showMsg(msg,"Verbinde dich zuerst mit Spotify (Schritt 1)."); return }
-  const btn=$("btnStart"); btn.disabled=true; btn.textContent="Songs werden geladen …";
+  const msg=$("setupMsg"), btn=$("btnStart"); showMsg(msg,"");
+  if(G && !btn.dataset.sure){ btn.dataset.sure="1"; btn.textContent="Laufendes Spiel verwerfen? Nochmal tippen"; return }
+  if(!LS.get("mh_tok")){ showMsg(msg,"Verbinde dich zuerst mit Spotify (ganz oben)."); return }
+  saveCfg();
+  const names = G ? G.teams.map(t=>t.name) : teamNames();
+  btn.disabled=true; btn.textContent="Songs werden geladen …";
+  const old = G;
   try{
-    let deck;
     const pl=$("playlist").value.trim();
-    if(pl) deck = await loadPlaylist(pl);
-    else{
-      const all = $("poolAll").checked;
-      deck = (all?SONGS_MODERN.concat(SONGS_CLASSIC):SONGS_MODERN).map(([title,artist])=>({title,artist}));
-    }
-    G = {teams:teamNames().map(n=>({name:n,cards:[],bonus:0})), deck:shuffle(deck), cur:0, target:+$("target").value, turn:null};
-    for(const t of G.teams){ t.cards.push(await drawCard()) }   // Startkarte, offen
+    const deck = pl ? await loadPlaylist(pl)
+      : ($("poolAll").checked?SONGS_MODERN.concat(SONGS_CLASSIC):SONGS_MODERN).map(([title,artist])=>({title,artist}));
+    G = {teams:(old?teamNames():names).map(n=>({name:n,cards:[],bonus:0})), deck:shuffle(deck), cur:0, target:+$("target").value, turn:null};
+    for(const t of G.teams){ t.cards.push(await drawCard()) }
     G.turn = {card:await drawCard(), slot:null, revealed:false, correct:null, b:{}};
-    save(); show("game"); renderGame();
-  }catch(e){ showMsg(msg,e.message); G=null }
-  finally{ btn.disabled=false; btn.textContent="Spiel starten" }
+    save(); playing=false; tab=0; closeSettings(); renderAll();
+  }catch(e){ G=old; showMsg(msg,e.message) }
+  finally{ btn.disabled=false; btn.textContent = G ? "Neues Spiel starten" : "Spiel starten"; delete btn.dataset.sure }
 }
 
 /* ---------- Abspielen ---------- */
@@ -406,30 +445,65 @@ async function play(){
   try{
     const d = await api("/me/player/devices");
     const list = (d&&d.devices)||[];
-    if(!list.length){ showMsg(m,"Kein Spotify-Gerät gefunden. Öffne die Spotify-App auf diesem Handy, starte kurz irgendeinen Song, komm zurück und tippe nochmal auf Abspielen.",true); return }
+    if(!list.length){ showMsg(m,"Kein Spotify-Gerät gefunden. Öffne kurz die Spotify-App, spiel irgendwas an, komm zurück und tippe nochmal auf Play.",true); return }
     const dev = list.find(x=>x.is_active) || list.find(x=>x.type==="Smartphone") || list[0];
     await api("/me/player/play?device_id="+encodeURIComponent(dev.id),{method:"PUT",body:JSON.stringify({uris:[G.turn.card.uri],position_ms:0})});
-    playing=true; renderStage();
+    playing=true; renderPlayer();
   }catch(e){
-    if(e.status===403) showMsg(m,"Spotify lässt das Abspielen nicht zu. Abspielen per App geht nur mit Spotify Premium, und das Konto muss im Dashboard unter „User Management“ eingetragen sein.");
-    else if(e.status===404) showMsg(m,"Das Spotify-Gerät antwortet nicht. Öffne die Spotify-App, spiele kurz etwas an und versuche es erneut.",true);
+    if(e.status===403) showMsg(m,"Spotify lässt das Abspielen nicht zu. Das geht nur mit Premium, und dein Konto muss im Dashboard unter „User Management“ stehen.");
+    else if(e.status===404) showMsg(m,"Das Spotify-Gerät antwortet nicht. Öffne die Spotify-App, spiel kurz etwas an und versuche es erneut.",true);
     else showMsg(m,e.message);
   }
 }
-async function pause(){ try{ await api("/me/player/pause",{method:"PUT"}) }catch(e){} playing=false; renderStage() }
+async function pause(){ try{ await api("/me/player/pause",{method:"PUT"}) }catch(e){} playing=false; renderPlayer() }
+function togglePlay(){ playing ? pause() : play() }
 
-/* ---------- Spiel rendern ---------- */
-function renderBoard(){
-  $("board").innerHTML = G.teams.map((t,i)=>`<div class="chip${i===G.cur?" active":""}"><b>${esc(t.name)}</b><span>${t.cards.length}/${G.target} Karten · ★ ${t.bonus}</span></div>`).join("");
+/* ---------- Ansichten ---------- */
+const sorted = t => [...t.cards].sort((a,b)=>a.year-b.year);
+
+function renderTabs(){
+  if(!G){ $("tabs").innerHTML=""; return }
+  let h = `<button class="tab${tab==="overview"?" on":""}" data-t="overview">Übersicht</button>`;
+  G.teams.forEach((t,i)=>{ h += `<button class="tab${tab===i?" on":""}" data-t="${i}">${i===G.cur?'<span class="dot"></span>':""}${esc(t.name)}</button>` });
+  $("tabs").innerHTML = h;
+  $("tabs").querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ tab = b.dataset.t==="overview"?"overview":+b.dataset.t; renderTabs(); renderView(true) });
 }
-function renderStage(){
-  const T=G.turn, rec=$("record");
-  $("turnLabel").innerHTML = `<em>${esc(G.teams[G.cur].name)}</em> ist dran`;
-  rec.className = "record"+(playing?" spin":"")+(T.revealed?" revealed":"");
-  rec.innerHTML = T.revealed && T.card.img ? `<img src="${esc(T.card.img)}" alt="">` : "";
-  $("controls").hidden = false;
-  $("btnSkip").hidden = T.revealed;
-  $("hint").hidden = T.revealed;
+function renderView(resetScroll){
+  const v=$("view");
+  if(!G){
+    v.innerHTML = `<div class="empty"><h2 class="display" style="font-size:1.4rem">Bereit für die Party?</h2>
+      <p class="muted">Verbinde Spotify, trag die Teams ein und starte das Spiel.</p>
+      <button class="btn" id="btnOpen">Einstellungen öffnen</button></div>`;
+    $("btnOpen").onclick=openSettings; return;
+  }
+  if(tab==="overview"){
+    v.innerHTML = G.teams.map((t,i)=>{
+      const n=t.cards.length, pct=Math.min(100,Math.round(n/G.target*100));
+      return `<button class="team${i===G.cur?" active":""}" data-i="${i}">
+        <div class="team-head"><b>${esc(t.name)}</b>${i===G.cur?'<span class="badge">ist dran</span>':""}</div>
+        <div class="score"><span><span class="big">${n}</span> <span class="muted">/ ${G.target} Karten</span></span><span class="muted">★ ${t.bonus} Bonus</span></div>
+        <div class="prog"><i style="width:${pct}%"></i></div>
+        <div class="years">${sorted(t).map(c=>`<span>${c.year}</span>`).join("")}</div>
+      </button>`}).join("");
+    v.querySelectorAll(".team").forEach(b=>b.onclick=()=>{ tab=+b.dataset.i; renderTabs(); renderView(true) });
+  } else {
+    const i=tab, t=G.teams[i], cards=sorted(t), T=G.turn, placing = i===G.cur && !T.revealed;
+    let h = `<div class="tl-head"><span class="label">${placing?"Einordnen · früher oben":"Zeitstrahl · früher oben"}</span><span class="small muted">${cards.length}/${G.target} · ★ ${t.bonus}</span></div>`;
+    if(!placing && i!==G.cur) h += `<p class="note">${esc(G.teams[G.cur].name)} ist gerade dran.</p>`;
+    h += `<div class="timeline">`;
+    for(let k=0;k<=cards.length;k++){
+      if(placing) h += `<button class="slot${T.slot===k?" sel":""}" data-k="${k}">${slotLabel(cards,k)}</button>`;
+      if(k<cards.length) h += `<div class="tl-card"><span class="yr">${cards[k].year}</span><div class="meta"><b>${esc(cards[k].title)}</b><span>${esc(cards[k].artist)}</span></div></div>`;
+    }
+    h += `</div>`;
+    v.innerHTML = h;
+    v.querySelectorAll(".slot").forEach(b=>b.onclick=()=>{
+      G.turn.slot=+b.dataset.k; save();
+      v.querySelectorAll(".slot").forEach(x=>x.classList.toggle("sel",x===b));
+      renderPlayer();
+    });
+  }
+  if(resetScroll) $("main").scrollTop=0;
 }
 function slotLabel(cards,i){
   if(!cards.length) return "Hier einordnen";
@@ -438,24 +512,31 @@ function slotLabel(cards,i){
   const a=cards[i-1].year,b=cards[i].year;
   return a===b?`auch ${a}`:`zwischen ${a} und ${b}`;
 }
-function cardHTML(c,cls){ return `<div class="tl-card${cls||""}"><span class="yr">${c.year}</span><div class="meta"><b>${esc(c.title)}</b><span>${esc(c.artist)}</span></div></div>` }
-function renderTimeline(){
-  const T=G.turn, cards=[...G.teams[G.cur].cards].sort((a,b)=>a.year-b.year);
-  let h="";
-  for(let i=0;i<=cards.length;i++){
-    h += `<button class="slot${T.slot===i?" sel":""}" data-i="${i}">${slotLabel(cards,i)}</button>`;
-    if(i<cards.length) h += cardHTML(cards[i]);
-  }
-  $("timeline").innerHTML=h;
-  $("timeline").querySelectorAll(".slot").forEach(b=>b.onclick=()=>{G.turn.slot=+b.dataset.i;save();renderTimeline()});
-  $("btnReveal").disabled = T.slot===null;
+function renderPlayer(){
+  $("player").hidden = !G;
+  if(!G) return;
+  const T=G.turn;
+  $("record").className = "record"+(playing?" spin":"");
+  $("turnLabel").innerHTML = `<em>${esc(G.teams[G.cur].name)}</em> ist dran`;
+  $("turnHint").textContent = T.slot===null ? "Song hören, Interpret und Titel nennen, dann im Team-Tab einordnen." : "Platz gewählt. Jetzt aufdecken!";
+  $("btnPlay").textContent = playing ? "❚❚ Pause" : "▶ Play";
+  $("btnReveal").disabled = T.slot===null || busy;
+  $("btnSkip").disabled = busy;
+}
+function renderAll(keepScroll){ renderTabs(); renderView(!keepScroll); renderPlayer() }
+
+/* ---------- Aufdecken & Weiter ---------- */
+function reveal(){
+  const T=G.turn, cards=sorted(G.teams[G.cur]), i=T.slot, y=T.card.year;
+  T.correct = (i===0 || cards[i-1].year<=y) && (i===cards.length || cards[i].year>=y);
+  T.revealed = true; save(); renderResult();
 }
 function renderResult(){
-  const T=G.turn, c=T.card, area=$("resultArea");
-  area.innerHTML = `<div class="result ${T.correct?"ok":"no"}">
-    <p class="verdict">${T.correct?"Richtig eingeordnet!":"Leider falsch eingeordnet"}</p>
-    <div class="reveal-yr">${c.year}</div>
-    <div><b style="font-size:1.15rem">${esc(c.title)}</b><br><span class="muted">${esc(c.artist)}</span></div>
+  const T=G.turn, c=T.card;
+  $("resultBody").innerHTML = `<div class="result">
+    <p class="verdict ${T.correct?"ok":"no"}">${T.correct?"Richtig eingeordnet!":"Leider daneben"}</p>
+    <div class="reveal">${c.img?`<img src="${esc(c.img)}" alt="">`:'<div class="ph"></div>'}
+      <div class="meta"><div class="yr">${c.year}</div><b>${esc(c.title)}</b><span class="muted">${esc(c.artist)}</span></div></div>
     <span class="label">Bonus-Sterne für ${esc(G.teams[G.cur].name)}</span>
     <label class="toggle"><input type="checkbox" id="bArtist"${T.b.artist?" checked":""}> Interpret richtig genannt</label>
     <label class="toggle"><input type="checkbox" id="bTitle"${T.b.title?" checked":""}> Titel richtig genannt</label>
@@ -464,66 +545,61 @@ function renderResult(){
   </div>`;
   ["artist","title","year"].forEach(k=>{ const el=$("b"+k[0].toUpperCase()+k.slice(1)); el.onchange=()=>{T.b[k]=el.checked;save()} });
   $("btnNext").onclick=nextTurn;
-}
-function renderGame(){
-  renderBoard(); renderStage();
-  const T=G.turn;
-  $("placeArea").hidden = T.revealed; $("resultArea").hidden = !T.revealed;
-  if(T.revealed) renderResult(); else renderTimeline();
-}
-
-function reveal(){
-  const T=G.turn, cards=[...G.teams[G.cur].cards].sort((a,b)=>a.year-b.year), i=T.slot, y=T.card.year;
-  T.correct = (i===0 || cards[i-1].year<=y) && (i===cards.length || cards[i].year>=y);
-  T.revealed = true; save(); renderGame();
-  window.scrollTo({top:0,behavior:"smooth"});
+  $("resultSheet").hidden=false;
 }
 async function nextTurn(){
   const T=G.turn, team=G.teams[G.cur];
   if(T.correct) team.cards.push(T.card);
   team.bonus += (T.b.artist?1:0)+(T.b.title?1:0)+(T.b.year?1:0);
-  if(team.cards.length>=G.target){ save(); await pause(); return showWin() }
+  T.correct=false; T.b={};          // verhindert doppeltes Zählen bei erneutem Tippen
+  $("resultSheet").hidden=true;
+  if(team.cards.length>=G.target){ save(); pause(); return showWin() }
   G.cur = (G.cur+1)%G.teams.length;
+  tab = G.cur;
   await newCard();
 }
 async function newCard(){
-  const btn=$("btnNext")||$("btnSkip"); if(btn){btn.disabled=true}
+  busy=true; renderPlayer();
   try{
     G.turn = {card:await drawCard(), slot:null, revealed:false, correct:null, b:{}};
-    save(); playing=false; showMsg($("gameMsg"),""); renderGame();
+    save(); playing=false; showMsg($("gameMsg"),""); busy=false; renderAll();
     play();
-  }catch(e){ showMsg($("gameMsg"),e.message); if(btn) btn.disabled=false }
+  }catch(e){ busy=false; renderAll(); showMsg($("gameMsg"),e.message) }
 }
 function showWin(){
   const r=[...G.teams].sort((a,b)=>b.cards.length-a.cards.length||b.bonus-a.bonus);
-  $("winTitle").innerHTML = `${esc(r[0].name)} <span>gewinnt!</span>`;
+  $("winTitle").textContent = `${r[0].name} gewinnt!`;
   $("rank").innerHTML = r.map((t,i)=>`<div><b>${i+1}. ${esc(t.name)}</b><span>${t.cards.length} Karten · ★ ${t.bonus}</span></div>`).join("");
-  G=null; save(); show("win");
+  G=null; save(); tab="overview"; renderAll(); $("winSheet").hidden=false;
 }
-function show(id){ ["setup","game","win"].forEach(s=>$(s).hidden=s!==id); window.scrollTo(0,0) }
 
 /* ---------- Verdrahtung ---------- */
 $("redirectUri").textContent = REDIRECT;
 $("clientId").value = LS.get("mh_cid")||"";
+const cfg = LS.get("mh_cfg")||{};
+if(cfg.pool==="all") $("poolAll").checked=true;
+if(cfg.playlist) $("playlist").value=cfg.playlist;
+if(cfg.target) $("target").value=cfg.target;
+["poolModern","poolAll","playlist","target"].forEach(id=>$(id).addEventListener("change",saveCfg));
+
 $("btnCopy").onclick = async()=>{ try{ await navigator.clipboard.writeText(REDIRECT); $("btnCopy").textContent="Kopiert" }catch(e){ const r=document.createRange(); r.selectNodeContents($("redirectUri")); const s=getSelection(); s.removeAllRanges(); s.addRange(r) } };
 $("btnLogin").onclick = login;
-$("btnLogout").onclick = ()=>{ LS.del("mh_tok"); refreshAuthUI(); authMsg("") };
-$("btnAddTeam").onclick = ()=>{ const ns=teamNames(); ns.push("Team "+(ns.length+1)); renderTeams(ns) };
+$("btnLogout").onclick = ()=>{ LS.del("mh_tok"); authMsg(""); openSettings() };
+$("btnAddTeam").onclick = ()=>{ const ns=teamNames(); ns.push("Team "+(ns.length+1)); renderTeams(ns); saveCfg() };
+$("btnSettings").onclick = openSettings;
+$("btnCloseSettings").onclick = closeSettings;
 $("btnStart").onclick = startGame;
-$("btnPlay").onclick = play;
-$("btnPause").onclick = pause;
-$("btnSkip").onclick = ()=>{ pause(); newCard() };
+$("btnEnd").onclick = ()=>{ const b=$("btnEnd"); if(!b.dataset.sure){ b.dataset.sure="1"; b.textContent="Wirklich beenden? Nochmal tippen"; return } closeSettings(); pause(); showWin() };
+$("btnPlay").onclick = togglePlay;
+$("btnSkip").onclick = ()=>{ if(G.turn.revealed) return; newCard() };
 $("btnReveal").onclick = reveal;
-$("btnQuit").onclick = ()=>{ if($("btnQuit").dataset.sure){ pause(); showWin() } else { $("btnQuit").dataset.sure="1"; $("btnQuit").textContent="Wirklich beenden? Nochmal tippen" } };
-$("btnNew").onclick = ()=>{ show("setup"); $("resume").hidden=true };
-$("btnResume").onclick = ()=>{ G=LS.get("mh_game"); show("game"); renderGame() };
-$("btnDiscard").onclick = ()=>{ LS.del("mh_game"); $("resume").hidden=true };
+$("btnNew").onclick = ()=>{ $("winSheet").hidden=true; openSettings() };
 
 (async()=>{
-  renderTeams(["Team 1","Team 2"]);
-  await handleCallback();
-  refreshAuthUI();
-  if(LS.get("mh_game")) $("resume").hidden=false;
+  const fromLogin = await handleCallback();
+  if(G){ tab = G.cur; renderAll(); if(G.turn && G.turn.revealed) renderResult() }
+  else renderAll();
+  if(fromLogin || !G) openSettings();
   try{ if(navigator.wakeLock) await navigator.wakeLock.request("screen") }catch(e){}
 })();
 </script>
